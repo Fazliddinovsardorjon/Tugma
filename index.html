@@ -1,0 +1,2679 @@
+```html
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Tugma — Shashka</title>
+  <!-- PWA Manifest & Theme Color for GitHub Pages & PWABuilder -->
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#111111" />
+  <!-- PeerJS for P2P Online Multiplayer & Real-Time Voice Chat -->
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <style>
+    :root {
+      --bg: #111111;
+      --surface: #1b1f27;
+      --surface-2: #252b36;
+      --border: #3a4454;
+      --text: #ffffff;
+      --text-muted: #d1d5db;
+      --accent: #ffd600;
+      --accent-text: #111111;
+      --danger: #ff4d4d;
+      --success: #00e676;
+      --info: #38bdf8;
+
+      /* High-contrast checkers board */
+      --sq-light: #e5e7eb;
+      --sq-dark: #1f2937;
+      --sq-selected: #ffd600;
+      --sq-move: #00e676;
+      --sq-capture: #ff5252;
+
+      /* Crisp pieces */
+      --p-white-top: #ffffff;
+      --p-white-edge: #9ca3af;
+      --p-black-top: #dc2626;
+      --p-black-edge: #7f1d1d;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Roboto", "Segoe UI", Arial, sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Screen-reader only live region for 100% TalkBack */
+    .sr-only {
+      position: absolute !important;
+      width: 1px !important;
+      height: 1px !important;
+      padding: 0 !important;
+      margin: -1px !important;
+      overflow: hidden !important;
+      clip: rect(0, 0, 0, 0) !important;
+      white-space: nowrap !important;
+      border: 0 !important;
+    }
+
+    #app {
+      width: 100%;
+      max-width: 520px;
+      min-height: 100dvh;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      padding: 8px 10px 16px;
+      gap: 8px;
+    }
+
+    button, input {
+      font-family: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      user-select: none;
+    }
+
+    button:focus-visible, input:focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* ==================== TOP HEADER ==================== */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-logo {
+      width: 30px;
+      height: 30px;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--accent);
+      line-height: 1.15;
+    }
+
+    .top-actions {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .chip-btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 9px;
+      min-height: 44px;
+      font-size: 12.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .chip-btn.active {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: var(--accent);
+    }
+
+    .chip-btn.off {
+      opacity: 0.55;
+    }
+
+    /* ==================== MODE TABS ==================== */
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .mode-tab {
+      background: var(--surface);
+      color: var(--text);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      min-height: 48px;
+      padding: 8px 6px;
+      font-size: 13px;
+      font-weight: 800;
+      text-align: center;
+    }
+
+    .mode-tab.active {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: var(--accent);
+    }
+
+    /* ==================== SUB-CONTROLS ==================== */
+    .sub-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 6px 8px;
+    }
+
+    .diff-group {
+      display: flex;
+      gap: 4px;
+    }
+
+    .mini-btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      min-height: 44px;
+      padding: 6px 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+
+    .mini-btn.active {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: var(--accent);
+    }
+
+    /* ==================== ONLINE LOBBY & VOICE CHAT ==================== */
+    .online-panel {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      background: var(--surface);
+      border: 2px solid var(--info);
+      border-radius: 14px;
+      padding: 10px;
+    }
+
+    .online-panel.open {
+      display: flex;
+    }
+
+    .online-row {
+      display: flex;
+      gap: 6px;
+      align-items: stretch;
+    }
+
+    .code-input {
+      flex: 1;
+      min-width: 0;
+      min-height: 48px;
+      background: var(--bg);
+      color: var(--text);
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 3px;
+      text-align: center;
+    }
+
+    .online-btn {
+      background: var(--info);
+      color: #111111;
+      border: none;
+      border-radius: 10px;
+      min-height: 48px;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 800;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .online-btn.secondary {
+      background: var(--accent);
+      color: var(--accent-text);
+    }
+
+    .online-btn.danger {
+      background: var(--danger);
+      color: #ffffff;
+    }
+
+    .online-btn.voice-on {
+      background: var(--success);
+      color: #111111;
+    }
+
+    .online-btn.voice-muted {
+      background: #f59e0b;
+      color: #111111;
+    }
+
+    .room-badge {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      background: var(--surface-2);
+      border: 1px solid var(--info);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+
+    .room-code-big {
+      font-size: 22px;
+      font-weight: 900;
+      color: var(--accent);
+      letter-spacing: 4px;
+    }
+
+    /* ==================== EMOJI REACTION BANNER ==================== */
+    .emoji-banner {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: var(--accent);
+      color: var(--accent-text);
+      border: 3px solid #ffffff;
+      border-radius: 14px;
+      padding: 10px 14px;
+      font-size: 17px;
+      font-weight: 900;
+      text-align: center;
+      box-shadow: 0 6px 20px rgba(255, 214, 0, 0.35);
+      animation: popIn 0.25s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+    }
+
+    .emoji-banner.show {
+      display: flex;
+    }
+
+    .emoji-banner .big-em {
+      font-size: 28px;
+      line-height: 1;
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.82); opacity: 0; }
+      to   { transform: scale(1); opacity: 1; }
+    }
+
+    /* ==================== SCORE BAR ==================== */
+    .score-bar {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 10px;
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+
+    .score-side {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .score-side.right {
+      justify-content: flex-end;
+    }
+
+    .dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      border: 2px solid #ffffff;
+    }
+
+    .dot.white { background: var(--p-white-top); }
+    .dot.black { background: var(--p-black-top); }
+
+    .turn-pill {
+      background: var(--accent);
+      color: var(--accent-text);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    /* ==================== 8x8 BOARD ==================== */
+    .board-frame {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .board-with-ranks {
+      display: grid;
+      grid-template-columns: 16px 1fr;
+      gap: 4px;
+      align-items: stretch;
+    }
+
+    .ranks-col {
+      display: grid;
+      grid-template-rows: repeat(8, 1fr);
+      align-items: center;
+      justify-items: center;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--text-muted);
+    }
+
+    .files-row {
+      display: grid;
+      grid-template-columns: 16px repeat(8, 1fr);
+      text-align: center;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--text-muted);
+      padding-top: 2px;
+    }
+
+    .board-grid {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      grid-template-rows: repeat(8, 1fr);
+      border: 2px solid var(--accent);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .cell {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--sq-light);
+    }
+
+    .cell.dark {
+      background: var(--sq-dark);
+    }
+
+    .cell.selected {
+      box-shadow: inset 0 0 0 4px var(--sq-selected);
+      background: #4b4710;
+    }
+
+    .cell.valid-move::after {
+      content: "";
+      width: 34%;
+      height: 34%;
+      border-radius: 50%;
+      background: var(--sq-move);
+      box-shadow: 0 0 8px var(--sq-move);
+    }
+
+    .cell.valid-capture {
+      box-shadow: inset 0 0 0 4px var(--sq-capture);
+    }
+
+    .cell.valid-capture::after {
+      content: "";
+      width: 42%;
+      height: 42%;
+      border-radius: 50%;
+      background: var(--sq-capture);
+      box-shadow: 0 0 10px var(--sq-capture);
+    }
+
+    .cell.must-capture-piece {
+      box-shadow: inset 0 0 0 3px var(--sq-capture);
+    }
+
+    .cell.last-move {
+      box-shadow: inset 0 0 0 2px rgba(255, 214, 0, 0.6);
+    }
+
+    .piece {
+      width: 78%;
+      height: 78%;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      transition: transform 0.12s ease;
+    }
+
+    .piece.white {
+      background: radial-gradient(circle at 32% 30%, #ffffff 0%, var(--p-white-top) 65%, var(--p-white-edge) 100%);
+      border: 2px solid #0f172a;
+      box-shadow: 0 3px 5px rgba(0, 0, 0, 0.55);
+    }
+
+    .piece.black {
+      background: radial-gradient(circle at 32% 30%, #f87171 0%, var(--p-black-top) 65%, var(--p-black-edge) 100%);
+      border: 2px solid #ffffff;
+      box-shadow: 0 3px 5px rgba(0, 0, 0, 0.65);
+    }
+
+    .piece.selected-piece {
+      transform: scale(1.08);
+    }
+
+    .crown {
+      width: 58%;
+      height: 58%;
+      fill: #ffd600;
+      stroke: #111111;
+      stroke-width: 1.5;
+      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.85));
+    }
+
+    /* ==================== STATUS BANNER ==================== */
+    .status-banner {
+      background: var(--surface);
+      border: 2px solid var(--accent);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.35;
+      color: var(--text);
+      min-height: 48px;
+      display: flex;
+      align-items: center;
+    }
+
+    /* ==================== SOCIAL / GAME ACTION BAR ==================== */
+    .social-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .social-btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      min-height: 48px;
+      padding: 8px 6px;
+      font-size: 13.5px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .social-btn.danger-outline {
+      border-color: var(--danger);
+      color: #ffb3b3;
+    }
+
+    .social-btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .social-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* ==================== BOTTOM ACCESSIBILITY BAR ==================== */
+    .helper-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .helper-btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      min-height: 52px;
+      padding: 10px 12px;
+      font-size: 15px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .helper-btn.primary {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: var(--accent);
+    }
+
+    .helper-btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .helper-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* ==================== MODALS ==================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.85);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 440px;
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 2px solid var(--accent);
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-box h2 {
+      margin: 0;
+      font-size: 19px;
+      color: var(--accent);
+    }
+
+    .modal-text {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.45;
+      color: var(--text);
+    }
+
+    .rules-list {
+      margin: 0;
+      padding-left: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 14.5px;
+      line-height: 1.45;
+    }
+
+    .modal-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .modal-btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      min-height: 50px;
+      font-size: 15px;
+      font-weight: 800;
+      padding: 10px;
+      width: 100%;
+    }
+
+    .modal-btn.primary {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: var(--accent);
+    }
+
+    .modal-btn.danger {
+      background: var(--danger);
+      color: #ffffff;
+      border-color: var(--danger);
+    }
+
+    /* Emoji picker grid */
+    .emoji-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .emoji-pick-btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      min-height: 56px;
+      padding: 10px;
+      font-size: 16px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .emoji-pick-btn:active {
+      background: var(--accent);
+      color: var(--accent-text);
+    }
+  </style>
+</head>
+<body>
+  <!-- 100% TalkBack Live Announcer (NO robotic speechSynthesis) -->
+  <div id="liveRegion" aria-live="assertive" aria-atomic="true" class="sr-only"></div>
+
+  <!-- Hidden Audio element for PeerJS Live Voice Chat -->
+  <audio id="remoteAudio" autoplay playsinline></audio>
+
+  <div id="app">
+    <!-- TOP BAR -->
+    <header class="top-bar">
+      <div class="brand">
+        <!-- Inline SVG Logo for Tugma -->
+        <svg class="brand-logo" viewBox="0 0 64 64" aria-hidden="true">
+          <rect width="64" height="64" rx="16" fill="#111111" stroke="#FFD600" stroke-width="4" />
+          <circle cx="32" cy="32" r="19" fill="#FFD600" />
+          <circle cx="32" cy="32" r="13" fill="#111111" />
+          <path d="M22 38h20v3H22v-3zm0-2l2-10 5 4 3-7 3 7 5-4 2 10H22z" fill="#FFD600" />
+        </svg>
+        <h1>Tugma — Shashka</h1>
+      </div>
+      <div class="top-actions">
+        <button id="btn-sound" type="button" class="chip-btn active" aria-label="Ovoz effektlari: Yoqilgan">Ovoz</button>
+        <button id="btn-vibe" type="button" class="chip-btn active" aria-label="Vibratsiya: Yoqilgan">Tebranish</button>
+        <button id="btn-rules" type="button" class="chip-btn" aria-label="Shashka qoidalari">Qoidalar</button>
+      </div>
+    </header>
+
+    <!-- GAME MODE SELECTOR -->
+    <nav class="mode-tabs" aria-label="O'yin rejimi">
+      <button id="tab-bot" type="button" class="mode-tab active" aria-pressed="true">Bot bilan</button>
+      <button id="tab-online" type="button" class="mode-tab" aria-pressed="false">Do'st bilan (Onlayn)</button>
+      <button id="tab-2p" type="button" class="mode-tab" aria-pressed="false">Ikki kishi</button>
+    </nav>
+
+    <!-- DIFFICULTY & SMART AUTO-MOVE BAR -->
+    <section class="sub-controls" aria-label="Tezkor sozlamalar">
+      <div id="diff-group" class="diff-group" role="group" aria-label="Bot qiyinligi">
+        <button id="diff-easy" type="button" class="mini-btn" aria-pressed="false">Oson</button>
+        <button id="diff-medium" type="button" class="mini-btn active" aria-pressed="true">O'rta</button>
+        <button id="diff-hard" type="button" class="mini-btn" aria-pressed="false">Qiyin</button>
+      </div>
+      <button id="btn-automove" type="button" class="mini-btn active" aria-pressed="true" aria-label="Avtomatik yurish: Yoqilgan">Avto-yurish: Bor</button>
+    </section>
+
+    <!-- ONLINE MULTIPLAYER & LIVE VOICE CHAT PANEL -->
+    <section id="online-panel" class="online-panel" aria-label="Onlayn xona va ovozli chat">
+      <div id="lobby-setup">
+        <div class="online-row" style="margin-bottom:8px;">
+          <button id="btn-create-room" type="button" class="online-btn secondary" style="width:100%;" aria-label="Yangi onlayn xona yaratish">Xona yaratish</button>
+        </div>
+        <div class="online-row">
+          <input id="input-room-code" class="code-input" type="tel" inputmode="numeric" maxlength="4" placeholder="4 xonali kod" aria-label="Do'stingiz bergan 4 xonali xona kodini kiriting" />
+          <button id="btn-join-room" type="button" class="online-btn" aria-label="Xonaga qo'shilish">Qo'shilish</button>
+        </div>
+      </div>
+
+      <div id="lobby-active" style="display:none; flex-direction:column; gap:8px;">
+        <div class="room-badge">
+          <span id="online-badge-text">Onlayn: Xona ----</span>
+          <span id="online-code-display" class="room-code-big" aria-hidden="true">----</span>
+        </div>
+        <div class="online-row">
+          <button id="btn-voice" type="button" class="online-btn" style="flex:1;" aria-label="Ovozli chatni yoqish">🎙️ Ovozli chatni yoqish</button>
+        </div>
+        <div class="online-row">
+          <button id="btn-copy-code" type="button" class="online-btn secondary" style="flex:1;" aria-label="Xona kodini nusxalash">Kodni nusxalash</button>
+          <button id="btn-leave-room" type="button" class="online-btn danger" aria-label="Onlayn xonadan chiqish">Chiqish</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ANIMATED EMOJI REACTION BANNER -->
+    <div id="emoji-banner" class="emoji-banner" aria-hidden="true">
+      <span id="emoji-banner-icon" class="big-em">👍</span>
+      <span id="emoji-banner-text">Zo'r!</span>
+    </div>
+
+    <!-- SCORE & TURN BAR -->
+    <section class="score-bar" aria-label="Hisob va navbat">
+      <div class="score-side">
+        <span class="dot white" aria-hidden="true"></span>
+        <span id="score-white">Oq: 12</span>
+      </div>
+      <div id="turn-pill" class="turn-pill" aria-hidden="true">Oq navbati</div>
+      <div class="score-side right">
+        <span id="score-black">Qora: 12</span>
+        <span class="dot black" aria-hidden="true"></span>
+      </div>
+    </section>
+
+    <!-- 8x8 CHECKERS BOARD -->
+    <main class="board-frame">
+      <div class="board-with-ranks">
+        <div id="ranks-col" class="ranks-col" aria-hidden="true">
+          <span>8</span><span>7</span><span>6</span><span>5</span>
+          <span>4</span><span>3</span><span>2</span><span>1</span>
+        </div>
+        <div id="board" class="board-grid" role="grid" aria-label="Shashka doskasi, 8 ga 8"></div>
+      </div>
+      <div id="files-row" class="files-row" aria-hidden="true">
+        <span></span>
+        <span>A</span><span>B</span><span>C</span><span>D</span>
+        <span>E</span><span>F</span><span>G</span><span>H</span>
+      </div>
+    </main>
+
+    <!-- VISIBLE STATUS BANNER (aria-hidden so TalkBack reads only liveRegion) -->
+    <div id="status-banner" class="status-banner" aria-hidden="true">
+      Yangi o'yin boshlandi. Oq shashkalar navbati.
+    </div>
+
+    <!-- SOCIAL ACTIONS: DRAW, RESIGN, EMOJI -->
+    <section class="social-grid" aria-label="O'yin harakatlari">
+      <button id="btn-draw" type="button" class="social-btn" aria-label="Durang taklif qilish">🤝 Durang</button>
+      <button id="btn-resign" type="button" class="social-btn danger-outline" aria-label="Taslim bo'lish">🏳️ Taslim</button>
+      <button id="btn-emoji" type="button" class="social-btn" aria-label="Emotsiya yuborish">😊 Emotsiya</button>
+    </section>
+
+    <!-- ACCESSIBILITY ACTION BAR -->
+    <nav class="helper-grid" aria-label="Asosiy boshqaruv tugmalari">
+      <button id="btn-status" type="button" class="helper-btn primary" aria-label="O'yin holatini eshitish">Holat</button>
+      <button id="btn-moves" type="button" class="helper-btn primary" aria-label="Mavjud yurishlarni eshitish">Yurishlar</button>
+      <button id="btn-undo" type="button" class="helper-btn" aria-label="Oxirgi yurishni bekor qilish" disabled>Orqaga</button>
+      <button id="btn-new" type="button" class="helper-btn" aria-label="Yangi o'yin boshlash">Yangi o'yin</button>
+    </nav>
+  </div>
+
+  <!-- RULES MODAL -->
+  <div id="modal-rules" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="rules-title">
+    <div class="modal-box">
+      <h2 id="rules-title">Oddiy shashka qoidalari</h2>
+      <ul class="rules-list">
+        <li>Oq shashkalar 1–3 qatorlarda, qora shashkalar 6–8 qatorlarda joylashadi. Birinchi yurish oqlarniki.</li>
+        <li>Oddiy shashka diagonal bo'ylab faqat oldinga 1 katak yuradi.</li>
+        <li><strong>Majburiy urish:</strong> Raqib shashkasini urish imkoni bo'lsa, albatta urish shart. Oddiy shashka oldinga ham, orqaga ham ura oladi.</li>
+        <li><strong>Ketma-ket urish:</strong> Bitta shashkani urgach, yana urish imkoni bo'lsa, shu tosh bilan urishni davom ettirish kerak.</li>
+        <li><strong>Damka:</strong> Oxirgi qatorga yetgan tosh damka bo'ladi va diagonal bo'ylab istalgan masofaga yuradi hamda uradi.</li>
+        <li><strong>Aqlli avtomatik yurish:</strong> Agar siz bosgan toshda faqat bitta yurish yoki bitta urish imkoni bo'lsa, u avtomatik yuriladi.</li>
+        <li><strong>Onlayn va Ovozli chat:</strong> «Do'st bilan (Onlayn)» bo'limida xona yarating, 4 xonali kodni do'stingizga bering va «Ovozli chatni yoqish» tugmasi orqali jonli gaplashing.</li>
+      </ul>
+      <button id="btn-close-rules" type="button" class="modal-btn primary" aria-label="Qoidalarni yopish">Tushunarli</button>
+    </div>
+  </div>
+
+  <!-- DRAW OFFER MODAL -->
+  <div id="modal-draw" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="draw-title">
+    <div class="modal-box">
+      <h2 id="draw-title">Durang taklifi</h2>
+      <p id="draw-modal-text" class="modal-text">Raqib durang taklif qildi. Qabul qilasizmi?</p>
+      <div class="modal-actions">
+        <button id="btn-draw-accept" type="button" class="modal-btn primary" aria-label="Durangni qabul qilish">Qabul qilish</button>
+        <button id="btn-draw-decline" type="button" class="modal-btn danger" aria-label="Durangni rad etish">Rad etish</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESIGN CONFIRMATION MODAL -->
+  <div id="modal-resign" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="resign-title">
+    <div class="modal-box">
+      <h2 id="resign-title">Taslim bo'lish</h2>
+      <p class="modal-text">Haqiqatan ham taslim bo'lasizmi? O'yin raqib foydasiga tugaydi.</p>
+      <div class="modal-actions">
+        <button id="btn-resign-confirm" type="button" class="modal-btn danger" aria-label="Ha, taslim bo'laman">Ha, taslim bo'laman</button>
+        <button id="btn-resign-cancel" type="button" class="modal-btn" aria-label="Bekor qilish">Bekor qilish</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- EMOJI REACTIONS MODAL -->
+  <div id="modal-emoji" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="emoji-title">
+    <div class="modal-box">
+      <h2 id="emoji-title">Emotsiya yuborish</h2>
+      <div class="emoji-grid">
+        <button type="button" class="emoji-pick-btn" data-em="👍" data-label="Zo'r!" aria-label="Zo'r emotsiyasini yuborish">👍 Zo'r!</button>
+        <button type="button" class="emoji-pick-btn" data-em="👏" data-label="Qoyil!" aria-label="Qoyil emotsiyasini yuborish">👏 Qoyil!</button>
+        <button type="button" class="emoji-pick-btn" data-em="😂" data-label="Kulgi" aria-label="Kulgi emotsiyasini yuborish">😂 Kulgi</button>
+        <button type="button" class="emoji-pick-btn" data-em="🤔" data-label="O'ylayapman" aria-label="O'ylayapman emotsiyasini yuborish">🤔 O'ylayapman</button>
+        <button type="button" class="emoji-pick-btn" data-em="🔥" data-label="Olov" aria-label="Olov emotsiyasini yuborish">🔥 Olov</button>
+        <button type="button" class="emoji-pick-btn" data-em="🤝" data-label="Rahmat" aria-label="Rahmat emotsiyasini yuborish">🤝 Rahmat</button>
+      </div>
+      <button id="btn-close-emoji" type="button" class="modal-btn" aria-label="Emotsiyalar oynasini yopish">Yopish</button>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       1. PWA SERVICE WORKER SAFE REGISTRATION
+       ========================================================================= */
+    try {
+      if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+      }
+    } catch (e) {}
+
+    /* =========================================================================
+       2. CONSTANTS, SETTINGS & 100% TALKBACK ANNOUNCER (NO ROBOTIC TTS)
+       ========================================================================= */
+    const FILES = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+    const DIRS = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
+
+    const settings = {
+      mode: 'bot',      // 'bot' | 'online' | '2p'
+      diff: 'medium',   // 'easy' | 'medium' | 'hard'
+      sound: true,
+      vibe: true,
+      autoMove: true
+    };
+
+    const liveRegionEl = document.getElementById('liveRegion');
+    const bannerEl = document.getElementById('status-banner');
+    let announceTimer = null;
+    let nbspToggle = false;
+
+    function announce(text) {
+      bannerEl.textContent = text;
+      clearTimeout(announceTimer);
+      liveRegionEl.textContent = '';
+      nbspToggle = !nbspToggle;
+      announceTimer = setTimeout(() => {
+        liveRegionEl.textContent = text + (nbspToggle ? '\u00A0' : '');
+      }, 35);
+    }
+
+    function spacedDigits(code) {
+      return String(code).split('').join(' ');
+    }
+
+    /* =========================================================================
+       3. REALISTIC WOODEN SOUND ENGINE (WEB AUDIO API)
+       ========================================================================= */
+    let audioCtx = null;
+    let noiseBuffer = null;
+
+    function getAudioCtx() {
+      if (!settings.sound) return null;
+      try {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        if (audioCtx && !noiseBuffer) {
+          const sr = audioCtx.sampleRate;
+          noiseBuffer = audioCtx.createBuffer(1, sr * 0.25, sr);
+          const data = noiseBuffer.getChannelData(0);
+          for (let i = 0; i < data.length; i++) {
+            data[i] = Math.random() * 2 - 1;
+          }
+        }
+        return audioCtx;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    // Crisp wooden clack
+    function woodClack(delay = 0, pitch = 1.0, vol = 0.58) {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const t = ctx.currentTime + delay;
+
+      const noise = ctx.createBufferSource();
+      noise.buffer = noiseBuffer;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(1150 * pitch, t);
+      bp.Q.setValueAtTime(2.6, t);
+
+      const nGain = ctx.createGain();
+      nGain.gain.setValueAtTime(0.001, t);
+      nGain.gain.linearRampToValueAtTime(vol * 0.85, t + 0.003);
+      nGain.gain.exponentialRampToValueAtTime(0.001, t + 0.032);
+
+      noise.connect(bp);
+      bp.connect(nGain);
+      nGain.connect(ctx.destination);
+      noise.start(t);
+      noise.stop(t + 0.04);
+
+      const osc1 = ctx.createOscillator();
+      osc1.type = 'triangle';
+      osc1.frequency.setValueAtTime(260 * pitch, t);
+      osc1.frequency.exponentialRampToValueAtTime(145 * pitch, t + 0.055);
+
+      const g1 = ctx.createGain();
+      g1.gain.setValueAtTime(0.001, t);
+      g1.gain.linearRampToValueAtTime(vol * 0.65, t + 0.003);
+      g1.gain.exponentialRampToValueAtTime(0.001, t + 0.065);
+
+      osc1.connect(g1);
+      g1.connect(ctx.destination);
+      osc1.start(t);
+      osc1.stop(t + 0.07);
+
+      const osc2 = ctx.createOscillator();
+      osc2.type = 'sine';
+      osc2.frequency.setValueAtTime(620 * pitch, t);
+      osc2.frequency.exponentialRampToValueAtTime(410 * pitch, t + 0.03);
+
+      const g2 = ctx.createGain();
+      g2.gain.setValueAtTime(0.001, t);
+      g2.gain.linearRampToValueAtTime(vol * 0.28, t + 0.002);
+      g2.gain.exponentialRampToValueAtTime(0.001, t + 0.035);
+
+      osc2.connect(g2);
+      g2.connect(ctx.destination);
+      osc2.start(t);
+      osc2.stop(t + 0.04);
+    }
+
+    // Soft wood slide
+    function woodSlide(delay = 0, vol = 0.16) {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const t = ctx.currentTime + delay;
+      const noise = ctx.createBufferSource();
+      noise.buffer = noiseBuffer;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(880, t);
+      bp.frequency.linearRampToValueAtTime(1480, t + 0.055);
+      bp.Q.setValueAtTime(1.8, t);
+
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.linearRampToValueAtTime(vol, t + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
+
+      noise.connect(bp);
+      bp.connect(gain);
+      gain.connect(ctx.destination);
+      noise.start(t);
+      noise.stop(t + 0.065);
+    }
+
+    // Warm acoustic bell/harp tone
+    function acousticNote(freq, delay = 0, dur = 0.45, vol = 0.18) {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const t = ctx.currentTime + delay;
+
+      const osc = ctx.createOscillator();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, t);
+
+      const harm = ctx.createOscillator();
+      harm.type = 'sine';
+      harm.frequency.setValueAtTime(freq * 2, t);
+
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(vol, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+
+      const hg = ctx.createGain();
+      hg.gain.setValueAtTime(0.001, t);
+      hg.gain.linearRampToValueAtTime(vol * 0.35, t + 0.008);
+      hg.gain.exponentialRampToValueAtTime(0.001, t + dur * 0.55);
+
+      osc.connect(g);
+      harm.connect(hg);
+      g.connect(ctx.destination);
+      hg.connect(ctx.destination);
+
+      osc.start(t);
+      harm.start(t);
+      osc.stop(t + dur + 0.03);
+      harm.stop(t + dur + 0.03);
+    }
+
+    const SFX = {
+      pickup: () => woodClack(0, 1.35, 0.32),
+      move: () => {
+        woodSlide(0, 0.15);
+        woodClack(0.045, 1.0, 0.58);
+      },
+      capture: () => {
+        woodClack(0, 1.05, 0.65);
+        woodClack(0.095, 1.32, 0.52);
+      },
+      damka: () => {
+        woodClack(0, 0.9, 0.65);
+        woodClack(0.09, 1.15, 0.6);
+        acousticNote(523.25, 0.15, 0.45, 0.17);
+        acousticNote(659.25, 0.23, 0.45, 0.17);
+        acousticNote(783.99, 0.31, 0.5, 0.18);
+        acousticNote(1046.50, 0.39, 0.75, 0.20);
+      },
+      win: () => {
+        acousticNote(523.25, 0.00, 0.35, 0.18);
+        acousticNote(659.25, 0.11, 0.35, 0.18);
+        acousticNote(783.99, 0.22, 0.35, 0.19);
+        acousticNote(1046.50, 0.34, 0.85, 0.22);
+        acousticNote(659.25, 0.34, 0.85, 0.12);
+        acousticNote(783.99, 0.34, 0.85, 0.12);
+      },
+      lose: () => {
+        acousticNote(329.63, 0.00, 0.4, 0.16);
+        acousticNote(293.66, 0.20, 0.4, 0.15);
+        acousticNote(261.63, 0.40, 0.45, 0.15);
+        acousticNote(220.00, 0.62, 0.85, 0.17);
+      },
+      invalid: () => {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const t = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(125, t);
+        osc.frequency.exponentialRampToValueAtTime(65, t + 0.11);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(0.32, t + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.13);
+      },
+      emoji: () => {
+        // Soft bubble pop sound
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const t = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(340, t);
+        osc.frequency.exponentialRampToValueAtTime(780, t + 0.075);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(0.24, t + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.1);
+      },
+      bell: () => {
+        // Pleasant bell ding for draw offer / notifications
+        acousticNote(880.0, 0.00, 0.45, 0.16);
+        acousticNote(1174.66, 0.09, 0.55, 0.14);
+      }
+    };
+
+    const Vibe = {
+      run(p) {
+        if (!settings.vibe) return;
+        try { if (navigator && navigator.vibrate) navigator.vibrate(p); } catch (e) {}
+      },
+      pickup:  () => Vibe.run(16),
+      move:    () => Vibe.run(28),
+      capture: () => Vibe.run([35, 35, 55]),
+      damka:   () => Vibe.run([40, 35, 40, 35, 90]),
+      invalid: () => Vibe.run([50, 35, 50]),
+      win:     () => Vibe.run([50, 40, 50, 40, 120]),
+      bell:    () => Vibe.run([25, 30, 25])
+    };
+
+    /* =========================================================================
+       4. RUSSIAN CHECKERS (RUS SHASHKASI) RULES ENGINE
+       ========================================================================= */
+    function coordName(r, c) {
+      return `${FILES[c]}${8 - r}`;
+    }
+
+    function inBounds(r, c) {
+      return r >= 0 && r < 8 && c >= 0 && c < 8;
+    }
+
+    function isDark(r, c) {
+      return (r + c) % 2 === 1;
+    }
+
+    function cloneBoard(b) {
+      return b.map(row => row.map(cell => (cell ? { ...cell } : null)));
+    }
+
+    function createInitialBoard() {
+      const b = Array.from({ length: 8 }, () => Array(8).fill(null));
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          if (!isDark(r, c)) continue;
+          if (r <= 2) b[r][c] = { color: 'b', king: false };
+          else if (r >= 5) b[r][c] = { color: 'w', king: false };
+        }
+      }
+      return b;
+    }
+
+    function getSingleCaptures(board, r, c, capturedSet = new Set()) {
+      const piece = board[r][c];
+      if (!piece) return [];
+      const opp = piece.color === 'w' ? 'b' : 'w';
+      const results = [];
+
+      if (!piece.king) {
+        for (const [dr, dc] of DIRS) {
+          const mr = r + dr, mc = c + dc;
+          const lr = r + 2 * dr, lc = c + 2 * dc;
+          if (!inBounds(lr, lc)) continue;
+          const mid = board[mr][mc];
+          const midKey = `${mr},${mc}`;
+          if (mid && mid.color === opp && !capturedSet.has(midKey) && !board[lr][lc]) {
+            const promoted = (piece.color === 'w' && lr === 0) || (piece.color === 'b' && lr === 7);
+            results.push({ fromR: r, fromC: c, toR: lr, toC: lc, capR: mr, capC: mc, promoted });
+          }
+        }
+      } else {
+        for (const [dr, dc] of DIRS) {
+          let nr = r + dr, nc = c + dc;
+          let enemy = null;
+          while (inBounds(nr, nc)) {
+            const cell = board[nr][nc];
+            if (!cell) {
+              if (enemy) {
+                results.push({ fromR: r, fromC: c, toR: nr, toC: nc, capR: enemy.r, capC: enemy.c, promoted: false });
+              }
+            } else {
+              if (enemy) break;
+              if (cell.color === piece.color || capturedSet.has(`${nr},${nc}`)) break;
+              enemy = { r: nr, c: nc };
+            }
+            nr += dr;
+            nc += dc;
+          }
+        }
+
+        if (results.length > 1) {
+          const byEnemy = new Map();
+          for (const m of results) {
+            const k = `${m.capR},${m.capC}`;
+            if (!byEnemy.has(k)) byEnemy.set(k, []);
+            byEnemy.get(k).push(m);
+          }
+          const filtered = [];
+          for (const [k, moves] of byEnemy.entries()) {
+            const continuing = moves.filter(m => {
+              const nb = cloneBoard(board);
+              nb[m.toR][m.toC] = { ...piece };
+              nb[r][c] = null;
+              const nextSet = new Set(capturedSet);
+              nextSet.add(k);
+              return getSingleCaptures(nb, m.toR, m.toC, nextSet).length > 0;
+            });
+            filtered.push(...(continuing.length > 0 ? continuing : moves));
+          }
+          return filtered;
+        }
+      }
+      return results;
+    }
+
+    function getSimpleMoves(board, r, c) {
+      const piece = board[r][c];
+      if (!piece) return [];
+      const moves = [];
+      if (!piece.king) {
+        const dr = piece.color === 'w' ? -1 : 1;
+        for (const dc of [-1, 1]) {
+          const nr = r + dr, nc = c + dc;
+          if (inBounds(nr, nc) && !board[nr][nc]) {
+            const promoted = (piece.color === 'w' && nr === 0) || (piece.color === 'b' && nr === 7);
+            moves.push({ fromR: r, fromC: c, toR: nr, toC: nc, capR: null, capC: null, promoted });
+          }
+        }
+      } else {
+        for (const [dr, dc] of DIRS) {
+          let nr = r + dr, nc = c + dc;
+          while (inBounds(nr, nc) && !board[nr][nc]) {
+            moves.push({ fromR: r, fromC: c, toR: nr, toC: nc, capR: null, capC: null, promoted: false });
+            nr += dr;
+            nc += dc;
+          }
+        }
+      }
+      return moves;
+    }
+
+    function getLegalSteps(board, color, chainPiece = null, capturedSet = new Set()) {
+      if (chainPiece) {
+        return {
+          mustCapture: true,
+          moves: getSingleCaptures(board, chainPiece.r, chainPiece.c, capturedSet)
+        };
+      }
+      const captures = [];
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          if (board[r][c] && board[r][c].color === color) {
+            captures.push(...getSingleCaptures(board, r, c));
+          }
+        }
+      }
+      if (captures.length > 0) return { mustCapture: true, moves: captures };
+
+      const simples = [];
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          if (board[r][c] && board[r][c].color === color) {
+            simples.push(...getSimpleMoves(board, r, c));
+          }
+        }
+      }
+      return { mustCapture: false, moves: simples };
+    }
+
+    function applyFullSequence(board, steps) {
+      const nb = cloneBoard(board);
+      for (const m of steps) {
+        const p = { ...nb[m.fromR][m.fromC] };
+        if (m.promoted) p.king = true;
+        nb[m.toR][m.toC] = p;
+        nb[m.fromR][m.fromC] = null;
+        if (m.capR !== null) nb[m.capR][m.capC] = null;
+      }
+      return nb;
+    }
+
+    function getFullTurns(board, color) {
+      const { mustCapture, moves } = getLegalSteps(board, color);
+      if (!mustCapture) {
+        return moves.map(m => ({ steps: [m], board: applyFullSequence(board, [m]) }));
+      }
+      const sequences = [];
+      function dfs(currBoard, r, c, capturedSet, steps) {
+        const nextCaps = getSingleCaptures(currBoard, r, c, capturedSet);
+        if (nextCaps.length === 0) {
+          const finalBoard = cloneBoard(currBoard);
+          for (const key of capturedSet) {
+            const [cr, cc] = key.split(',').map(Number);
+            finalBoard[cr][cc] = null;
+          }
+          sequences.push({ steps, board: finalBoard });
+          return;
+        }
+        for (const m of nextCaps) {
+          const nb = cloneBoard(currBoard);
+          const p = { ...nb[m.fromR][m.fromC] };
+          if (m.promoted) p.king = true;
+          nb[m.toR][m.toC] = p;
+          nb[m.fromR][m.fromC] = null;
+          const ns = new Set(capturedSet);
+          ns.add(`${m.capR},${m.capC}`);
+          dfs(nb, m.toR, m.toC, ns, [...steps, m]);
+        }
+      }
+      for (const m of moves) {
+        const nb = cloneBoard(board);
+        const p = { ...nb[m.fromR][m.fromC] };
+        if (m.promoted) p.king = true;
+        nb[m.toR][m.toC] = p;
+        nb[m.fromR][m.fromC] = null;
+        const ns = new Set([`${m.capR},${m.capC}`]);
+        dfs(nb, m.toR, m.toC, ns, [m]);
+      }
+      return sequences;
+    }
+
+    /* =========================================================================
+       5. BOT AI (OSON / O'RTA / QIYIN)
+       ========================================================================= */
+    function evaluateBoard(board) {
+      let score = 0;
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const p = board[r][c];
+          if (!p) continue;
+          const val = p.king ? 330 : 100;
+          const centerBonus = (c >= 2 && c <= 5 && r >= 2 && r <= 5) ? 12 : 0;
+          const advanceBonus = p.king ? 0 : (p.color === 'b' ? r * 6 : (7 - r) * 6);
+          const total = val + centerBonus + advanceBonus;
+          score += (p.color === 'b' ? total : -total);
+        }
+      }
+      return score;
+    }
+
+    function minimax(board, depth, alpha, beta, maximizing) {
+      const color = maximizing ? 'b' : 'w';
+      const turns = getFullTurns(board, color);
+      if (turns.length === 0) return maximizing ? -10000 - depth : 10000 + depth;
+      if (depth === 0) return evaluateBoard(board);
+
+      if (maximizing) {
+        let best = -Infinity;
+        for (const t of turns) {
+          const v = minimax(t.board, depth - 1, alpha, beta, false);
+          if (v > best) best = v;
+          if (v > alpha) alpha = v;
+          if (beta <= alpha) break;
+        }
+        return best;
+      } else {
+        let best = Infinity;
+        for (const t of turns) {
+          const v = minimax(t.board, depth - 1, alpha, beta, true);
+          if (v < best) best = v;
+          if (v < beta) beta = v;
+          if (beta <= alpha) break;
+        }
+        return best;
+      }
+    }
+
+    function chooseBotTurn(board) {
+      const turns = getFullTurns(board, 'b');
+      if (turns.length === 0) return null;
+      if (settings.diff === 'easy') {
+        return turns[Math.floor(Math.random() * turns.length)];
+      }
+      const depth = settings.diff === 'medium' ? 2 : 4;
+      let bestScore = -Infinity;
+      let bestTurns = [];
+      for (const t of turns) {
+        const sc = minimax(t.board, depth - 1, -Infinity, Infinity, false);
+        if (sc > bestScore) {
+          bestScore = sc;
+          bestTurns = [t];
+        } else if (sc === bestScore) {
+          bestTurns.push(t);
+        }
+      }
+      return bestTurns[Math.floor(Math.random() * bestTurns.length)];
+    }
+
+    /* =========================================================================
+       6. PEERJS ONLINE MULTIPLAYER + LIVE VOICE CHAT
+       ========================================================================= */
+    const online = {
+      peer: null,
+      conn: null,
+      call: null,
+      localStream: null,
+      roomCode: null,
+      remotePeerId: null,
+      myColor: null,       // 'w' | 'b'
+      status: 'idle',      // 'idle' | 'waiting' | 'playing' | 'finished'
+      voiceActive: false,
+      micMuted: false
+    };
+
+    const remoteAudioEl = document.getElementById('remoteAudio');
+    const btnVoice = document.getElementById('btn-voice');
+
+    function generateRoomCode() {
+      return String(Math.floor(1000 + Math.random() * 9000));
+    }
+
+    function sendPeerData(payload) {
+      if (online.conn && online.conn.open) {
+        try { online.conn.send(payload); } catch (e) {}
+      }
+    }
+
+    function updateVoiceButton() {
+      if (!online.voiceActive) {
+        btnVoice.className = 'online-btn';
+        btnVoice.textContent = '🎙️ Ovozli chatni yoqish';
+        btnVoice.setAttribute('aria-label', 'Ovozli chatni yoqish');
+      } else if (online.micMuted) {
+        btnVoice.className = 'online-btn voice-muted';
+        btnVoice.textContent = '🎙️ Mikrofonni yoqish';
+        btnVoice.setAttribute('aria-label', "Mikrofon o'chirilgan. Yoqish uchun bosing");
+      } else {
+        btnVoice.className = 'online-btn voice-on';
+        btnVoice.textContent = "🔇 Mikrofonni o'chirish";
+        btnVoice.setAttribute('aria-label', "Ovozli chat faol. Mikrofonni o'chirish uchun bosing");
+      }
+    }
+
+    function attachVoiceCallHandlers(call) {
+      if (online.call && online.call !== call) {
+        try { online.call.close(); } catch (e) {}
+      }
+      online.call = call;
+      call.on('stream', (remoteStream) => {
+        remoteAudioEl.srcObject = remoteStream;
+        remoteAudioEl.play().catch(() => {});
+        online.voiceActive = true;
+        updateVoiceButton();
+        SFX.bell(); Vibe.bell();
+        announce("Ovozli chat ulandi.");
+      });
+      call.on('close', () => {
+        remoteAudioEl.srcObject = null;
+      });
+      call.on('error', () => {
+        announce("Ovozli chatda xatolik yuz berdi.");
+      });
+    }
+
+    async function ensureMicrophone() {
+      if (online.localStream) return online.localStream;
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        SFX.invalid(); Vibe.invalid();
+        announce("Bu qurilmada mikrofon qo'llab-quvvatlanmaydi.");
+        return null;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        online.localStream = stream;
+        online.micMuted = false;
+        return stream;
+      } catch (err) {
+        SFX.invalid(); Vibe.invalid();
+        announce("Mikrofon ruxsati berilmadi.");
+        return null;
+      }
+    }
+
+    async function toggleVoiceChat() {
+      if (online.status !== 'playing' && online.status !== 'finished') {
+        SFX.invalid(); Vibe.invalid();
+        announce("Ovozli chat uchun avval do'stingiz bilan ulaning.");
+        return;
+      }
+
+      if (!online.voiceActive) {
+        const stream = await ensureMicrophone();
+        if (!stream) return;
+        online.voiceActive = true;
+        updateVoiceButton();
+
+        if (online.peer && online.remotePeerId) {
+          try {
+            const call = online.peer.call(online.remotePeerId, stream);
+            attachVoiceCallHandlers(call);
+            announce("Ovozli chatga ulanilmoqda...");
+          } catch (e) {
+            announce("Ovozli chatni ulashda xatolik.");
+          }
+        }
+      } else {
+        online.micMuted = !online.micMuted;
+        if (online.localStream) {
+          online.localStream.getAudioTracks().forEach(t => {
+            t.enabled = !online.micMuted;
+          });
+        }
+        updateVoiceButton();
+        SFX.pickup(); Vibe.pickup();
+        announce(online.micMuted ? "Mikrofon o'chirildi." : "Mikrofon yoqildi.");
+      }
+    }
+
+    function stopVoiceChat() {
+      if (online.call) {
+        try { online.call.close(); } catch (e) {}
+        online.call = null;
+      }
+      if (online.localStream) {
+        online.localStream.getTracks().forEach(t => t.stop());
+        online.localStream = null;
+      }
+      remoteAudioEl.srcObject = null;
+      online.voiceActive = false;
+      online.micMuted = false;
+      updateVoiceButton();
+    }
+
+    function setupIncomingPeerHandlers(peer) {
+      peer.on('call', async (incomingCall) => {
+        const stream = await ensureMicrophone();
+        if (stream) {
+          incomingCall.answer(stream);
+        } else {
+          // Answer receive-only if user denied mic
+          incomingCall.answer();
+        }
+        attachVoiceCallHandlers(incomingCall);
+      });
+    }
+
+    function bindDataConnection(conn) {
+      online.conn = conn;
+      online.remotePeerId = conn.peer;
+
+      conn.on('open', () => {
+        online.status = 'playing';
+        updateOnlineUI();
+        startNewLocalGame(true);
+        SFX.bell(); Vibe.bell();
+        if (online.myColor === 'w') {
+          announce("Do'stingiz qo'shildi! O'yin boshlandi. Oq shashkalar navbati.");
+        } else {
+          announce(`Xona ${spacedDigits(online.roomCode)} ga ulandingiz. Siz qora shashkalarsiz. Oqlar navbati.`);
+        }
+      });
+
+      conn.on('data', (msg) => {
+        if (!msg || typeof msg !== 'object') return;
+        handlePeerMessage(msg);
+      });
+
+      conn.on('close', () => {
+        if (online.status !== 'idle') {
+          online.status = 'waiting';
+          stopVoiceChat();
+          updateOnlineUI();
+          SFX.invalid(); Vibe.invalid();
+          announce("Do'stingiz bilan aloqa uzildi.");
+        }
+      });
+
+      conn.on('error', () => {
+        SFX.invalid(); Vibe.invalid();
+        announce("Onlayn ulanishda xatolik yuz berdi.");
+      });
+    }
+
+    function createOnlineRoom() {
+      if (typeof Peer === 'undefined') {
+        SFX.invalid(); Vibe.invalid();
+        announce("Onlayn kutubxona yuklanmadi. Internetni tekshiring.");
+        return;
+      }
+      leaveOnlineRoom(true);
+
+      const code = generateRoomCode();
+      const peerId = `tugma-shashka-${code}`;
+
+      try {
+        const peer = new Peer(peerId);
+        online.peer = peer;
+        online.roomCode = code;
+        online.myColor = 'w';
+        online.status = 'waiting';
+        updateOnlineUI();
+
+        peer.on('open', () => {
+          SFX.bell(); Vibe.bell();
+          announce(`Xona yaratildi. Kod: ${spacedDigits(code)}. Siz oq shashkalarsiz. Do'stingiz qo'shilishini kutmoqdamiz.`);
+        });
+
+        peer.on('connection', (conn) => {
+          if (online.conn && online.conn.open) {
+            conn.close();
+            return;
+          }
+          bindDataConnection(conn);
+        });
+
+        setupIncomingPeerHandlers(peer);
+
+        peer.on('error', (err) => {
+          console.error('Peer error:', err);
+          SFX.invalid(); Vibe.invalid();
+          announce("Onlayn xona yaratishda xatolik. Qayta urinib ko'ring.");
+          leaveOnlineRoom(true);
+        });
+      } catch (err) {
+        SFX.invalid(); Vibe.invalid();
+        announce("Onlayn xizmatga ulanib bo'lmadi.");
+      }
+    }
+
+    function joinOnlineRoom() {
+      if (typeof Peer === 'undefined') {
+        SFX.invalid(); Vibe.invalid();
+        announce("Onlayn kutubxona yuklanmadi. Internetni tekshiring.");
+        return;
+      }
+      const raw = document.getElementById('input-room-code').value.replace(/\D/g, '');
+      if (raw.length !== 4) {
+        SFX.invalid(); Vibe.invalid();
+        announce("Iltimos, 4 xonali raqamli xona kodini kiriting.");
+        return;
+      }
+
+      leaveOnlineRoom(true);
+      const targetId = `tugma-shashka-${raw}`;
+
+      try {
+        const peer = new Peer();
+        online.peer = peer;
+        online.roomCode = raw;
+        online.myColor = 'b';
+        online.status = 'waiting';
+        updateOnlineUI();
+        announce(`${spacedDigits(raw)} xonasiga ulanilmoqda...`);
+
+        peer.on('open', () => {
+          const conn = peer.connect(targetId, { reliable: true });
+          bindDataConnection(conn);
+        });
+
+        setupIncomingPeerHandlers(peer);
+
+        peer.on('error', (err) => {
+          console.error('Join error:', err);
+          SFX.invalid(); Vibe.invalid();
+          announce(`${spacedDigits(raw)} kodli xonaga ulanib bo'lmadi. Kodni tekshiring.`);
+          leaveOnlineRoom(true);
+        });
+      } catch (err) {
+        SFX.invalid(); Vibe.invalid();
+        announce("Xonaga qo'shilishda xatolik.");
+      }
+    }
+
+    function leaveOnlineRoom(silent = false) {
+      stopVoiceChat();
+      if (online.conn) {
+        try { online.conn.close(); } catch (e) {}
+        online.conn = null;
+      }
+      if (online.peer) {
+        try { online.peer.destroy(); } catch (e) {}
+        online.peer = null;
+      }
+      online.roomCode = null;
+      online.remotePeerId = null;
+      online.myColor = null;
+      online.status = 'idle';
+      updateOnlineUI();
+      if (!silent) {
+        SFX.pickup(); Vibe.pickup();
+        announce("Onlayn xonadan chiqdingiz.");
+      }
+    }
+
+    function handlePeerMessage(msg) {
+      switch (msg.type) {
+        case 'state': {
+          state.board = msg.board;
+          state.turn = msg.turn;
+          state.lastMove = msg.lastMove || null;
+          state.gameOver = Boolean(msg.gameOver);
+          state.selected = null;
+          state.chainPiece = null;
+          state.chainCaptured.clear();
+          renderBoard();
+
+          if (msg.gameOver) {
+            online.status = 'finished';
+            if (msg.winner === online.myColor) { SFX.win(); Vibe.win(); }
+            else { SFX.lose(); Vibe.invalid(); }
+            announce(msg.text);
+          } else {
+            if (msg.moveType === 'damka') { SFX.damka(); Vibe.damka(); }
+            else if (msg.moveType === 'capture') { SFX.capture(); Vibe.capture(); }
+            else { SFX.move(); Vibe.move(); }
+            announce(msg.text);
+          }
+          break;
+        }
+        case 'reset': {
+          online.status = 'playing';
+          startNewLocalGame(true);
+          SFX.bell(); Vibe.bell();
+          announce("Do'stingiz yangi o'yin boshladi! Oq shashkalar navbati.");
+          break;
+        }
+        case 'draw_offer': {
+          SFX.bell(); Vibe.bell();
+          openDrawModal("Raqib durang taklif qildi. Qabul qilasizmi?");
+          announce("Raqib durang taklif qildi. Qabul qilish yoki rad etish tugmasini tanlang.");
+          break;
+        }
+        case 'draw_accept': {
+          state.gameOver = true;
+          online.status = 'finished';
+          renderBoard();
+          SFX.bell(); Vibe.bell();
+          announce("Raqib durangni qabul qildi! O'yin durang bilan tugadi.");
+          break;
+        }
+        case 'draw_decline': {
+          SFX.invalid(); Vibe.invalid();
+          announce("Raqib durang taklifini rad etdi. O'yin davom etadi.");
+          break;
+        }
+        case 'resign': {
+          state.gameOver = true;
+          online.status = 'finished';
+          renderBoard();
+          SFX.win(); Vibe.win();
+          announce("Raqib taslim bo'ldi! Tabriklaymiz, siz yutdingiz!");
+          break;
+        }
+        case 'emoji': {
+          showEmojiBanner(msg.emoji, `Raqib: ${msg.label}`);
+          SFX.emoji(); Vibe.pickup();
+          announce(`Raqib emotsiya yubordi: ${msg.label}`);
+          break;
+        }
+      }
+    }
+
+    function updateOnlineUI() {
+      const panel = document.getElementById('online-panel');
+      const setup = document.getElementById('lobby-setup');
+      const active = document.getElementById('lobby-active');
+      const badge = document.getElementById('online-badge-text');
+      const codeEl = document.getElementById('online-code-display');
+
+      panel.classList.toggle('open', settings.mode === 'online');
+      if (online.roomCode) {
+        setup.style.display = 'none';
+        active.style.display = 'flex';
+        const sideTxt = online.myColor === 'w' ? 'Siz Oqsiz' : 'Siz Qorasiz';
+        const waitTxt = online.status === 'waiting' ? ' (Kutilmoqda...)' : '';
+        badge.textContent = `Onlayn: Xona ${online.roomCode} — ${sideTxt}${waitTxt}`;
+        codeEl.textContent = online.roomCode;
+      } else {
+        setup.style.display = 'block';
+        active.style.display = 'none';
+      }
+      updateVoiceButton();
+    }
+
+    /* =========================================================================
+       7. GAME STATE & BOARD RENDERING
+       ========================================================================= */
+    const state = {
+      board: createInitialBoard(),
+      turn: 'w',
+      selected: null,
+      chainPiece: null,
+      chainCaptured: new Set(),
+      history: [],
+      lastMove: null,
+      gameOver: false,
+      botThinking: false,
+      botTimer: null,
+      autoChainTimer: null
+    };
+
+    const boardEl = document.getElementById('board');
+    const ranksColEl = document.getElementById('ranks-col');
+    const filesRowEl = document.getElementById('files-row');
+    const scoreWhiteEl = document.getElementById('score-white');
+    const scoreBlackEl = document.getElementById('score-black');
+    const turnPillEl = document.getElementById('turn-pill');
+    const btnUndo = document.getElementById('btn-undo');
+    const btnDraw = document.getElementById('btn-draw');
+    const btnResign = document.getElementById('btn-resign');
+
+    function isBoardFlipped() {
+      return settings.mode === 'online' && online.myColor === 'b';
+    }
+
+    function countPieces(board) {
+      let w = 0, wk = 0, b = 0, bk = 0;
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const p = board[r][c];
+          if (!p) continue;
+          if (p.color === 'w') { w++; if (p.king) wk++; }
+          else { b++; if (p.king) bk++; }
+        }
+      }
+      return { w, wk, b, bk };
+    }
+
+    function crownSVG() {
+      return `<svg class="crown" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18v2H3v-2zm0-2l2-9 5 4 2-6 2 6 5-4 2 9H3z"/></svg>`;
+    }
+
+    function canLocalPlayerAct() {
+      if (state.gameOver || state.botThinking) return false;
+      if (settings.mode === 'bot') return state.turn === 'w';
+      if (settings.mode === '2p') return true;
+      if (settings.mode === 'online') {
+        return online.status === 'playing' && online.myColor === state.turn;
+      }
+      return false;
+    }
+
+    function renderBoard() {
+      const flipped = isBoardFlipped();
+
+      const ranks = flipped ? [1, 2, 3, 4, 5, 6, 7, 8] : [8, 7, 6, 5, 4, 3, 2, 1];
+      ranksColEl.innerHTML = ranks.map(n => `<span>${n}</span>`).join('');
+      const files = flipped ? [...FILES].reverse() : FILES;
+      filesRowEl.innerHTML = '<span></span>' + files.map(f => `<span>${f}</span>`).join('');
+
+      const { mustCapture, moves } = state.gameOver
+        ? { mustCapture: false, moves: [] }
+        : getLegalSteps(state.board, state.turn, state.chainPiece, state.chainCaptured);
+
+      const movesPerPiece = new Map();
+      for (const m of moves) {
+        const k = `${m.fromR},${m.fromC}`;
+        movesPerPiece.set(k, (movesPerPiece.get(k) || 0) + 1);
+      }
+
+      const selectedMoves = state.selected
+        ? moves.filter(m => m.fromR === state.selected.r && m.fromC === state.selected.c)
+        : [];
+      const destMap = new Map(selectedMoves.map(m => [`${m.toR},${m.toC}`, m]));
+
+      const counts = countPieces(state.board);
+      scoreWhiteEl.textContent = `Oq: ${counts.w}${counts.wk ? ` (${counts.wk}D)` : ''}`;
+      scoreBlackEl.textContent = `Qora: ${counts.b}${counts.bk ? ` (${counts.bk}D)` : ''}`;
+
+      if (state.gameOver) {
+        turnPillEl.textContent = "O'yin tugadi";
+      } else if (settings.mode === 'online' && online.status !== 'playing') {
+        turnPillEl.textContent = online.status === 'waiting' ? "Raqib kutilmoqda" : "Xona tanlang";
+      } else if (state.turn === 'w') {
+        turnPillEl.textContent = "Oq navbati";
+      } else {
+        turnPillEl.textContent = settings.mode === 'bot' ? "Bot o'ylamoqda" : "Qora navbati";
+      }
+
+      btnUndo.disabled = settings.mode === 'online' || state.history.length === 0 || state.botThinking;
+      const inActiveGame = !state.gameOver && (settings.mode !== 'online' || online.status === 'playing');
+      btnDraw.disabled = !inActiveGame;
+      btnResign.disabled = !inActiveGame;
+
+      const isHumanTurn = canLocalPlayerAct();
+
+      if (boardEl.children.length === 0) {
+        for (let i = 0; i < 64; i++) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.addEventListener('click', () => {
+            onCellClick(Number(btn.dataset.r), Number(btn.dataset.c));
+          });
+          boardEl.appendChild(btn);
+        }
+      }
+
+      let idx = 0;
+      for (let vr = 0; vr < 8; vr++) {
+        for (let vc = 0; vc < 8; vc++) {
+          const r = flipped ? 7 - vr : vr;
+          const c = flipped ? 7 - vc : vc;
+          const btn = boardEl.children[idx++];
+          btn.dataset.r = r;
+          btn.dataset.c = c;
+
+          const dark = isDark(r, c);
+          const piece = state.board[r][c];
+          const key = `${r},${c}`;
+          const isSel = state.selected && state.selected.r === r && state.selected.c === c;
+          const destMove = destMap.get(key);
+          const pieceMoveCount = isHumanTurn ? (movesPerPiece.get(key) || 0) : 0;
+          const isLast = state.lastMove && (
+            (state.lastMove.fromR === r && state.lastMove.fromC === c) ||
+            (state.lastMove.toR === r && state.lastMove.toC === c)
+          );
+
+          let cls = 'cell';
+          if (dark) cls += ' dark';
+          if (isSel) cls += ' selected';
+          else if (destMove) cls += destMove.capR !== null ? ' valid-capture' : ' valid-move';
+          else if (pieceMoveCount > 0 && mustCapture) cls += ' must-capture-piece';
+          else if (isLast) cls += ' last-move';
+          btn.className = cls;
+
+          // Rich dynamic Uzbek TalkBack aria-label for all 64 squares
+          const coord = coordName(r, c);
+          let label = '';
+          if (!dark) {
+            label = `${coord}, oq katak`;
+          } else if (piece) {
+            const colorTxt = piece.color === 'w' ? 'oq' : 'qora';
+            const typeTxt = piece.king ? 'damka' : 'tosh';
+            label = `${coord}, qora katak, ${colorTxt} ${typeTxt}`;
+            if (state.chainCaptured.has(key)) {
+              label += ', urilgan';
+            } else if (isSel) {
+              label += ', tanlangan';
+            } else if (pieceMoveCount > 0) {
+              if (mustCapture) {
+                label += (settings.autoMove && pieceMoveCount === 1)
+                  ? ', majburiy urish bor! Bossangiz avtomatik uriladi'
+                  : ', majburiy urish bor!';
+              } else if (settings.autoMove && pieceMoveCount === 1) {
+                label += ', yurish mumkin, bossangiz avtomatik yuriladi';
+              } else {
+                label += ', yurish mumkin';
+              }
+            }
+          } else {
+            if (destMove) {
+              label = destMove.capR !== null
+                ? `${coord}, qora katak, bo'sh, tanlangan tosh shu yerga urib ola oladi!`
+                : `${coord}, qora katak, bo'sh, tanlangan tosh shu yerga yura oladi`;
+            } else {
+              label = `${coord}, qora katak, bo'sh`;
+            }
+          }
+          btn.setAttribute('aria-label', label);
+
+          if (piece) {
+            const opacity = state.chainCaptured.has(key) ? 'style="opacity:0.35"' : '';
+            btn.innerHTML = `<span class="piece ${piece.color === 'w' ? 'white' : 'black'}${isSel ? ' selected-piece' : ''}" ${opacity} aria-hidden="true">${piece.king ? crownSVG() : ''}</span>`;
+          } else {
+            btn.innerHTML = '';
+          }
+        }
+      }
+    }
+
+    /* =========================================================================
+       8. INTERACTION LOGIC + SMART AUTO-MOVE
+       ========================================================================= */
+    function pushHistory() {
+      if (settings.mode === 'online') return;
+      state.history.push({
+        board: cloneBoard(state.board),
+        turn: state.turn,
+        lastMove: state.lastMove ? { ...state.lastMove } : null
+      });
+      if (state.history.length > 40) state.history.shift();
+    }
+
+    function onCellClick(r, c) {
+      if (state.gameOver) {
+        SFX.invalid(); Vibe.invalid();
+        announce("O'yin tugagan. Davom etish uchun Yangi o'yin tugmasini bosing.");
+        return;
+      }
+      if (settings.mode === 'online' && online.status !== 'playing') {
+        SFX.invalid(); Vibe.invalid();
+        announce(online.status === 'waiting'
+          ? `Do'stingiz qo'shilishini kuting. Xona kodi: ${spacedDigits(online.roomCode)}.`
+          : "Avval onlayn xona yarating yoki do'stingizning kodini kiriting.");
+        return;
+      }
+      if (state.botThinking) {
+        SFX.invalid(); Vibe.invalid();
+        announce("Biroz kuting, Bot yurish qilmoqda.");
+        return;
+      }
+      if (settings.mode === 'online' && online.myColor !== state.turn) {
+        SFX.invalid(); Vibe.invalid();
+        announce("Hozir raqibingiz navbati. Biroz kuting.");
+        return;
+      }
+      if (!isDark(r, c)) {
+        SFX.invalid(); Vibe.invalid();
+        announce(`${coordName(r, c)} oq katak. Shashka faqat qora kataklarda o'ynaladi.`);
+        return;
+      }
+
+      const { mustCapture, moves } = getLegalSteps(state.board, state.turn, state.chainPiece, state.chainCaptured);
+      const piece = state.board[r][c];
+      const curColorTxt = state.turn === 'w' ? 'oq' : 'qora';
+
+      if (state.selected) {
+        if (state.selected.r === r && state.selected.c === c) {
+          if (state.chainPiece) {
+            SFX.invalid(); Vibe.invalid();
+            announce("Ketma-ket urishni tugatishingiz shart.");
+            return;
+          }
+          state.selected = null;
+          SFX.pickup(); Vibe.pickup();
+          renderBoard();
+          announce("Tanlov bekor qilindi.");
+          return;
+        }
+
+        const move = moves.find(m => m.fromR === state.selected.r && m.fromC === state.selected.c && m.toR === r && m.toC === c);
+        if (move) {
+          executeHumanMove(move, false);
+          return;
+        }
+      }
+
+      if (piece && piece.color === state.turn) {
+        if (state.chainPiece && (state.chainPiece.r !== r || state.chainPiece.c !== c)) {
+          SFX.invalid(); Vibe.invalid();
+          announce(`Hozir ${coordName(state.chainPiece.r, state.chainPiece.c)} dagi tosh bilan ketma-ket urishni davom ettiring.`);
+          return;
+        }
+
+        const pieceMoves = moves.filter(m => m.fromR === r && m.fromC === c);
+        if (pieceMoves.length === 0) {
+          SFX.invalid(); Vibe.invalid();
+          if (mustCapture) {
+            announce(`Majburiy urish bor, faqat uradigan tosh bilan yurish kerak: ${formatMoveList(moves)}.`);
+          } else {
+            announce(`${coordName(r, c)} toshida yurish imkoni yo'q, yo'li yopiq.`);
+          }
+          return;
+        }
+
+        // SMART AUTO-MOVE: only 1 legal move -> execute immediately!
+        if (settings.autoMove && pieceMoves.length === 1) {
+          executeHumanMove(pieceMoves[0], true);
+          return;
+        }
+
+        state.selected = { r, c };
+        SFX.pickup(); Vibe.pickup();
+        renderBoard();
+        const dests = pieceMoves.map(m => coordName(m.toR, m.toC)).join(', ');
+        const typeTxt = piece.king ? 'damka' : 'shashka';
+        if (mustCapture) {
+          announce(`${coordName(r, c)} ${curColorTxt} ${typeTxt} tanlandi. Majburiy urish: ${dests}.`);
+        } else {
+          announce(`${coordName(r, c)} ${curColorTxt} ${typeTxt} tanlandi. Yurish mumkin: ${dests}.`);
+        }
+        return;
+      }
+
+      SFX.invalid(); Vibe.invalid();
+      if (piece && piece.color !== state.turn) {
+        announce(`Bu raqib toshi. O'zingizning ${curColorTxt} toshingizni tanlang.`);
+      } else if (state.selected) {
+        const selMoves = moves.filter(m => m.fromR === state.selected.r && m.fromC === state.selected.c);
+        const dests = selMoves.map(m => coordName(m.toR, m.toC)).join(', ');
+        announce(`${coordName(r, c)} ga yurib bo'lmaydi. Mumkin bo'lgan kataklar: ${dests}.`);
+      } else if (mustCapture) {
+        announce(`Bo'sh katak. Majburiy urish bor: ${formatMoveList(moves)}.`);
+      } else {
+        announce(`${coordName(r, c)} bo'sh katak. Avval o'zingizning ${curColorTxt} toshingizni tanlang.`);
+      }
+    }
+
+    function executeHumanMove(move, isAuto = false) {
+      if (!state.chainPiece) pushHistory();
+
+      const piece = { ...state.board[move.fromR][move.fromC] };
+      const wasKing = piece.king;
+      if (move.promoted) piece.king = true;
+
+      state.board[move.toR][move.toC] = piece;
+      state.board[move.fromR][move.fromC] = null;
+
+      const fromName = coordName(move.fromR, move.fromC);
+      const toName = coordName(move.toR, move.toC);
+      const sideLabel = state.turn === 'w' ? 'Oq' : 'Qora';
+      const autoWord = isAuto ? 'avtomatik ' : '';
+      const becameKing = move.promoted && !wasKing;
+
+      if (move.capR !== null) {
+        state.chainCaptured.add(`${move.capR},${move.capC}`);
+        const nextCaps = getSingleCaptures(state.board, move.toR, move.toC, state.chainCaptured);
+        if (nextCaps.length > 0) {
+          state.chainPiece = { r: move.toR, c: move.toC };
+          state.selected = { r: move.toR, c: move.toC };
+          if (becameKing) { SFX.damka(); Vibe.damka(); }
+          else { SFX.capture(); Vibe.capture(); }
+          renderBoard();
+
+          if (settings.autoMove && nextCaps.length === 1) {
+            announce(`${fromName} dan ${toName} ga ${autoWord}urildi!${becameKing ? " Damka bo'ldi!" : ''} Keyingi urish avtomatik bajarilmoqda.`);
+            clearTimeout(state.autoChainTimer);
+            state.autoChainTimer = setTimeout(() => {
+              executeHumanMove(nextCaps[0], true);
+            }, 350);
+            return;
+          }
+
+          const nextDests = nextCaps.map(m => coordName(m.toR, m.toC)).join(', ');
+          announce(`${fromName} dan ${toName} ga ${autoWord}urildi!${becameKing ? " Damka bo'ldi!" : ''} Yana urish bor: ${nextDests}.`);
+          return;
+        }
+
+        for (const key of state.chainCaptured) {
+          const [cr, cc] = key.split(',').map(Number);
+          state.board[cr][cc] = null;
+        }
+        state.chainCaptured.clear();
+        state.chainPiece = null;
+      }
+
+      state.selected = null;
+      const actionVerb = move.capR !== null ? `${autoWord}urildi` : `${autoWord}yurildi`;
+      const moveText = `${fromName} dan ${toName} ga ${actionVerb}${becameKing ? " va damka bo'ldi" : ''}`;
+      const remoteText = `${sideLabel} ${fromName} dan ${toName} ga ${move.capR !== null ? 'urdi' : 'yurdi'}${becameKing ? " va damka bo'ldi" : ''}`;
+      state.lastMove = { fromR: move.fromR, fromC: move.fromC, toR: move.toR, toC: move.toC, text: remoteText };
+
+      let moveType = 'move';
+      if (becameKing) { SFX.damka(); Vibe.damka(); moveType = 'damka'; }
+      else if (move.capR !== null) { SFX.capture(); Vibe.capture(); moveType = 'capture'; }
+      else { SFX.move(); Vibe.move(); }
+
+      endTurn(moveText, remoteText, moveType);
+    }
+
+    function endTurn(localMsg, remoteMsg, moveType) {
+      const nextTurn = state.turn === 'w' ? 'b' : 'w';
+      const nextLegal = getLegalSteps(state.board, nextTurn);
+
+      if (nextLegal.moves.length === 0) {
+        const winnerColor = state.turn;
+        state.gameOver = true;
+        state.turn = nextTurn;
+        renderBoard();
+
+        const winnerName = winnerColor === 'w' ? 'Oqlar' : 'Qoralar';
+        const winText = `${localMsg}. O'yin tugadi! ${winnerName} yutdi!`;
+
+        if (settings.mode === 'online') {
+          online.status = 'finished';
+          sendPeerData({
+            type: 'state',
+            board: state.board,
+            turn: state.turn,
+            lastMove: state.lastMove,
+            gameOver: true,
+            winner: winnerColor,
+            moveType,
+            text: `${remoteMsg}. O'yin tugadi! ${winnerName} yutdi!`
+          });
+          if (winnerColor === online.myColor) { SFX.win(); Vibe.win(); }
+          else { SFX.lose(); Vibe.invalid(); }
+          announce(winText);
+        } else if (settings.mode === 'bot' && winnerColor === 'b') {
+          SFX.lose(); Vibe.invalid();
+          announce(`${localMsg}. O'yin tugadi! Bot yutdi.`);
+        } else {
+          SFX.win(); Vibe.win();
+          announce(winText);
+        }
+        return;
+      }
+
+      state.turn = nextTurn;
+      renderBoard();
+
+      if (settings.mode === 'online') {
+        const nextSideName = state.turn === 'w' ? 'Oqlar' : 'Qoralar';
+        const capHint = nextLegal.mustCapture ? ' Majburiy urish bor!' : '';
+        sendPeerData({
+          type: 'state',
+          board: state.board,
+          turn: state.turn,
+          lastMove: state.lastMove,
+          gameOver: false,
+          winner: null,
+          moveType,
+          text: `${remoteMsg}. ${nextSideName} navbati.${capHint}`
+        });
+        announce(`${localMsg}. Raqib navbati.`);
+        return;
+      }
+
+      if (settings.mode === 'bot' && state.turn === 'b') {
+        state.botThinking = true;
+        renderBoard();
+        announce(`${localMsg}. Bot o'ylamoqda.`);
+        clearTimeout(state.botTimer);
+        state.botTimer = setTimeout(runBotMove, 1000);
+      } else {
+        const nextName = state.turn === 'w' ? 'Oqlar' : 'Qoralar';
+        const capHint = nextLegal.mustCapture ? ' Majburiy urish bor!' : '';
+        announce(`${localMsg}. ${nextName} navbati.${capHint}`);
+      }
+    }
+
+    function runBotMove() {
+      if (state.gameOver || state.turn !== 'b') return;
+      const chosen = chooseBotTurn(state.board);
+      state.botThinking = false;
+      if (!chosen) {
+        state.gameOver = true;
+        SFX.win(); Vibe.win();
+        renderBoard();
+        announce("Botning yurishi qolmadi. Tabriklaymiz, siz yutdingiz!");
+        return;
+      }
+
+      const first = chosen.steps[0];
+      const last = chosen.steps[chosen.steps.length - 1];
+      const hadCapture = chosen.steps.some(s => s.capR !== null);
+      const promoted = chosen.steps.some(s => s.promoted);
+      state.board = chosen.board;
+
+      const pathCoords = [coordName(first.fromR, first.fromC), ...chosen.steps.map(s => coordName(s.toR, s.toC))].join(' dan ');
+      const botMsg = `Bot ${pathCoords} ga ${hadCapture ? (chosen.steps.length > 1 ? `${chosen.steps.length} ta toshni urdi` : 'urdi') : 'yurdi'}${promoted ? " va damka bo'ldi" : ''}`;
+      state.lastMove = { fromR: first.fromR, fromC: first.fromC, toR: last.toR, toC: last.toC, text: botMsg };
+
+      if (promoted) { SFX.damka(); Vibe.damka(); }
+      else if (hadCapture) { SFX.capture(); Vibe.capture(); }
+      else { SFX.move(); Vibe.move(); }
+
+      endTurn(botMsg, botMsg, promoted ? 'damka' : hadCapture ? 'capture' : 'move');
+    }
+
+    /* =========================================================================
+       9. DRAW OFFER, RESIGN & EMOJI REACTIONS
+       ========================================================================= */
+    const modalDraw = document.getElementById('modal-draw');
+    const modalResign = document.getElementById('modal-resign');
+    const modalEmoji = document.getElementById('modal-emoji');
+    const modalRules = document.getElementById('modal-rules');
+    const emojiBanner = document.getElementById('emoji-banner');
+    let emojiTimer = null;
+
+    function showEmojiBanner(emoji, text) {
+      document.getElementById('emoji-banner-icon').textContent = emoji;
+      document.getElementById('emoji-banner-text').textContent = text;
+      emojiBanner.classList.remove('show');
+      void emojiBanner.offsetWidth;
+      emojiBanner.classList.add('show');
+      clearTimeout(emojiTimer);
+      emojiTimer = setTimeout(() => {
+        emojiBanner.classList.remove('show');
+      }, 3000);
+    }
+
+    function openDrawModal(text) {
+      document.getElementById('draw-modal-text').textContent = text;
+      modalDraw.classList.add('open');
+      document.getElementById('btn-draw-accept').focus();
+    }
+
+    // Draw button
+    btnDraw.addEventListener('click', () => {
+      if (state.gameOver) return;
+      if (settings.mode === 'online') {
+        if (online.status !== 'playing') {
+          SFX.invalid(); Vibe.invalid();
+          announce("Onlayn o'yin boshlanmagan.");
+          return;
+        }
+        sendPeerData({ type: 'draw_offer' });
+        SFX.bell(); Vibe.bell();
+        announce("Raqibga durang taklif qilindi. Javob kutilmoqda.");
+      } else if (settings.mode === 'bot') {
+        // Bot evaluates material difference: accepts if Bot is losing or equal-ish
+        const evalScore = evaluateBoard(state.board);
+        if (evalScore <= 50) {
+          state.gameOver = true;
+          renderBoard();
+          SFX.bell(); Vibe.bell();
+          announce("Bot durang taklifingizni qabul qildi! O'yin durang bilan tugadi.");
+        } else {
+          SFX.invalid(); Vibe.invalid();
+          announce("Bot durang taklifingizni rad etdi. O'yin davom etadi.");
+        }
+      } else {
+        // 2-player local mode
+        const other = state.turn === 'w' ? 'Qoralar' : 'Oqlar';
+        SFX.bell(); Vibe.bell();
+        openDrawModal(`${other}, durang taklifini qabul qilasizmi?`);
+        announce(`${other}ga durang taklif qilindi.`);
+      }
+    });
+
+    document.getElementById('btn-draw-accept').addEventListener('click', () => {
+      modalDraw.classList.remove('open');
+      state.gameOver = true;
+      if (settings.mode === 'online') {
+        online.status = 'finished';
+        sendPeerData({ type: 'draw_accept' });
+      }
+      renderBoard();
+      SFX.bell(); Vibe.bell();
+      announce("Durang qabul qilindi! O'yin durang bilan tugadi.");
+    });
+
+    document.getElementById('btn-draw-decline').addEventListener('click', () => {
+      modalDraw.classList.remove('open');
+      if (settings.mode === 'online') {
+        sendPeerData({ type: 'draw_decline' });
+      }
+      SFX.pickup(); Vibe.pickup();
+      announce("Durang taklifi rad etildi. O'yin davom etadi.");
+    });
+
+    // Resign button
+    btnResign.addEventListener('click', () => {
+      if (state.gameOver) return;
+      modalResign.classList.add('open');
+      document.getElementById('btn-resign-cancel').focus();
+      SFX.pickup(); Vibe.pickup();
+      announce("Taslim bo'lishni tasdiqlang.");
+    });
+
+    document.getElementById('btn-resign-confirm').addEventListener('click', () => {
+      modalResign.classList.remove('open');
+      state.gameOver = true;
+      if (settings.mode === 'online') {
+        online.status = 'finished';
+        sendPeerData({ type: 'resign' });
+      }
+      renderBoard();
+      SFX.lose(); Vibe.invalid();
+      if (settings.mode === '2p') {
+        const winner = state.turn === 'w' ? 'Qoralar' : 'Oqlar';
+        announce(`Taslim bo'lindi. ${winner} yutdi!`);
+      } else {
+        announce("Siz taslim bo'ldingiz. O'yin tugadi.");
+      }
+    });
+
+    document.getElementById('btn-resign-cancel').addEventListener('click', () => {
+      modalResign.classList.remove('open');
+      btnResign.focus();
+      SFX.pickup();
+      announce("Taslim bo'lish bekor qilindi.");
+    });
+
+    // Emoji reactions
+    document.getElementById('btn-emoji').addEventListener('click', () => {
+      modalEmoji.classList.add('open');
+      modalEmoji.querySelector('.emoji-pick-btn').focus();
+      SFX.pickup(); Vibe.pickup();
+      announce("Emotsiyalar oynasi ochildi.");
+    });
+
+    document.getElementById('btn-close-emoji').addEventListener('click', () => {
+      modalEmoji.classList.remove('open');
+      document.getElementById('btn-emoji').focus();
+      SFX.pickup();
+      announce("Emotsiyalar oynasi yopildi.");
+    });
+
+    modalEmoji.querySelectorAll('.emoji-pick-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const em = btn.dataset.em;
+        const lbl = btn.dataset.label;
+        modalEmoji.classList.remove('open');
+        showEmojiBanner(em, `Siz: ${lbl}`);
+        SFX.emoji(); Vibe.pickup();
+        if (settings.mode === 'online' && online.conn && online.conn.open) {
+          sendPeerData({ type: 'emoji', emoji: em, label: lbl });
+        }
+        announce(`Emotsiya yuborildi: ${lbl}`);
+      });
+    });
+
+    /* =========================================================================
+       10. GENERAL CONTROLS & EVENT HANDLERS
+       ========================================================================= */
+    function formatMoveList(moves) {
+      const grouped = new Map();
+      for (const m of moves) {
+        const from = coordName(m.fromR, m.fromC);
+        if (!grouped.has(from)) grouped.set(from, []);
+        grouped.get(from).push(coordName(m.toR, m.toC));
+      }
+      return Array.from(grouped.entries())
+        .map(([from, tos]) => `${from} dan ${tos.join(' yoki ')} ga`)
+        .join('; ');
+    }
+
+    function startNewLocalGame(silent = false) {
+      clearTimeout(state.botTimer);
+      clearTimeout(state.autoChainTimer);
+      state.board = createInitialBoard();
+      state.turn = 'w';
+      state.selected = null;
+      state.chainPiece = null;
+      state.chainCaptured.clear();
+      state.history = [];
+      state.lastMove = null;
+      state.gameOver = false;
+      state.botThinking = false;
+      renderBoard();
+      if (!silent) {
+        SFX.move(); Vibe.move();
+        announce("Yangi o'yin boshlandi. Oq shashkalar navbati.");
+      }
+    }
+
+    function setMode(newMode) {
+      if (settings.mode === newMode) return;
+      if (settings.mode === 'online' && online.roomCode) {
+        leaveOnlineRoom(true);
+      }
+      settings.mode = newMode;
+      document.getElementById('tab-bot').classList.toggle('active', newMode === 'bot');
+      document.getElementById('tab-bot').setAttribute('aria-pressed', String(newMode === 'bot'));
+      document.getElementById('tab-online').classList.toggle('active', newMode === 'online');
+      document.getElementById('tab-online').setAttribute('aria-pressed', String(newMode === 'online'));
+      document.getElementById('tab-2p').classList.toggle('active', newMode === '2p');
+      document.getElementById('tab-2p').setAttribute('aria-pressed', String(newMode === '2p'));
+
+      document.getElementById('diff-group').style.display = newMode === 'bot' ? 'flex' : 'none';
+      updateOnlineUI();
+      startNewLocalGame(true);
+      SFX.pickup(); Vibe.pickup();
+
+      if (newMode === 'bot') announce("Bot bilan o'yin rejimi. Oq shashkalar navbati.");
+      else if (newMode === '2p') announce("Ikki kishi rejimi. Oq shashkalar navbati.");
+      else announce("Do'st bilan onlayn rejimi. Xona yarating yoki 4 xonali kodni kiriting.");
+    }
+
+    document.getElementById('tab-bot').addEventListener('click', () => setMode('bot'));
+    document.getElementById('tab-online').addEventListener('click', () => setMode('online'));
+    document.getElementById('tab-2p').addEventListener('click', () => setMode('2p'));
+
+    function setDifficulty(d) {
+      settings.diff = d;
+      ['easy', 'medium', 'hard'].forEach(key => {
+        const el = document.getElementById(`diff-${key}`);
+        el.classList.toggle('active', key === d);
+        el.setAttribute('aria-pressed', String(key === d));
+      });
+      SFX.pickup(); Vibe.pickup();
+      const lbl = d === 'easy' ? 'Oson' : d === 'medium' ? "O'rta" : 'Qiyin';
+      announce(`Bot qiyinligi: ${lbl}.`);
+    }
+    document.getElementById('diff-easy').addEventListener('click', () => setDifficulty('easy'));
+    document.getElementById('diff-medium').addEventListener('click', () => setDifficulty('medium'));
+    document.getElementById('diff-hard').addEventListener('click', () => setDifficulty('hard'));
+
+    document.getElementById('btn-automove').addEventListener('click', function () {
+      settings.autoMove = !settings.autoMove;
+      this.classList.toggle('active', settings.autoMove);
+      this.setAttribute('aria-pressed', String(settings.autoMove));
+      this.textContent = settings.autoMove ? 'Avto-yurish: Bor' : "Avto-yurish: Yo'q";
+      this.setAttribute('aria-label', settings.autoMove ? 'Avtomatik yurish: Yoqilgan' : "Avtomatik yurish: O'chirilgan");
+      renderBoard();
+      SFX.pickup(); Vibe.pickup();
+      announce(settings.autoMove ? "Avtomatik yurish yoqildi." : "Avtomatik yurish o'chirildi.");
+    });
+
+    document.getElementById('btn-sound').addEventListener('click', function () {
+      settings.sound = !settings.sound;
+      this.classList.toggle('active', settings.sound);
+      this.classList.toggle('off', !settings.sound);
+      this.setAttribute('aria-label', settings.sound ? 'Ovoz effektlari: Yoqilgan' : "Ovoz effektlari: O'chirilgan");
+      if (settings.sound) SFX.pickup();
+      announce(settings.sound ? "Ovoz effektlari yoqildi." : "Ovoz effektlari o'chirildi.");
+    });
+
+    document.getElementById('btn-vibe').addEventListener('click', function () {
+      settings.vibe = !settings.vibe;
+      this.classList.toggle('active', settings.vibe);
+      this.classList.toggle('off', !settings.vibe);
+      this.setAttribute('aria-label', settings.vibe ? 'Vibratsiya: Yoqilgan' : "Vibratsiya: O'chirilgan");
+      if (settings.vibe) Vibe.move();
+      announce(settings.vibe ? "Vibratsiya yoqildi." : "Vibratsiya o'chirildi.");
+    });
+
+    // Online Lobby & Voice buttons
+    document.getElementById('btn-create-room').addEventListener('click', createOnlineRoom);
+    document.getElementById('btn-join-room').addEventListener('click', joinOnlineRoom);
+    btnVoice.addEventListener('click', toggleVoiceChat);
+    document.getElementById('btn-leave-room').addEventListener('click', () => {
+      leaveOnlineRoom(false);
+      startNewLocalGame(true);
+    });
+
+    document.getElementById('btn-copy-code').addEventListener('click', () => {
+      if (!online.roomCode) return;
+      try {
+        const tmp = document.createElement('textarea');
+        tmp.value = online.roomCode;
+        tmp.style.position = 'fixed';
+        tmp.style.opacity = '0';
+        document.body.appendChild(tmp);
+        tmp.select();
+        document.execCommand('copy');
+        document.body.removeChild(tmp);
+        SFX.pickup(); Vibe.pickup();
+        announce(`Xona kodi ${spacedDigits(online.roomCode)} nusxalandi.`);
+      } catch (e) {
+        announce(`Xona kodi: ${spacedDigits(online.roomCode)}.`);
+      }
+    });
+
+    // Bottom 4 helper buttons
+    document.getElementById('btn-status').addEventListener('click', () => {
+      SFX.pickup(); Vibe.pickup();
+      const c = countPieces(state.board);
+      let roomInfo = '';
+      if (settings.mode === 'online' && online.roomCode) {
+        roomInfo = ` Onlayn xona ${spacedDigits(online.roomCode)}, siz ${online.myColor === 'w' ? 'oqsiz' : 'qorasiz'}.`;
+      }
+      const turnTxt = state.gameOver
+        ? "O'yin tugagan."
+        : (state.turn === 'w' ? 'Oqlar navbati.' : (settings.mode === 'bot' ? 'Bot navbati.' : 'Qoralar navbati.'));
+      const lastTxt = state.lastMove ? ` Oxirgi yurish: ${state.lastMove.text}.` : '';
+      announce(`${turnTxt}${roomInfo} Oqlarda ${c.w} ta tosh${c.wk ? `, ${c.wk} tasi damka` : ''}. Qoralarda ${c.b} ta tosh${c.bk ? `, ${c.bk} tasi damka` : ''}.${lastTxt}`);
+    });
+
+    document.getElementById('btn-moves').addEventListener('click', () => {
+      SFX.pickup(); Vibe.pickup();
+      if (state.gameOver) {
+        announce("O'yin tugagan. Mavjud yurishlar yo'q.");
+        return;
+      }
+      if (!canLocalPlayerAct()) {
+        announce("Hozir sizning navbatingiz emas.");
+        return;
+      }
+      const { mustCapture, moves } = getLegalSteps(state.board, state.turn, state.chainPiece, state.chainCaptured);
+      if (moves.length === 0) {
+        announce("Mavjud yurishlar yo'q.");
+        return;
+      }
+      const list = formatMoveList(moves);
+      announce(mustCapture ? `Majburiy urish bor: ${list}.` : `Yurish mumkin: ${list}.`);
+    });
+
+    btnUndo.addEventListener('click', () => {
+      if (settings.mode === 'online') {
+        SFX.invalid(); Vibe.invalid();
+        announce("Onlayn o'yinda yurishni orqaga qaytarib bo'lmaydi.");
+        return;
+      }
+      if (state.history.length === 0 || state.botThinking) {
+        SFX.invalid(); Vibe.invalid();
+        announce("Orqaga qaytarish uchun yurish yo'q.");
+        return;
+      }
+      clearTimeout(state.botTimer);
+      clearTimeout(state.autoChainTimer);
+      const snap = state.history.pop();
+      state.board = snap.board;
+      state.turn = snap.turn;
+      state.lastMove = snap.lastMove;
+      state.selected = null;
+      state.chainPiece = null;
+      state.chainCaptured.clear();
+      state.gameOver = false;
+      SFX.pickup(); Vibe.pickup();
+      renderBoard();
+      announce(`Oxirgi yurish bekor qilindi. ${state.turn === 'w' ? 'Oqlar' : 'Qoralar'} navbati.`);
+    });
+
+    document.getElementById('btn-new').addEventListener('click', () => {
+      if (settings.mode === 'online') {
+        if (!online.conn || !online.conn.open) {
+          SFX.invalid(); Vibe.invalid();
+          announce("Avval do'stingiz bilan onlayn ulaning.");
+          return;
+        }
+        online.status = 'playing';
+        startNewLocalGame(true);
+        sendPeerData({ type: 'reset' });
+        SFX.bell(); Vibe.bell();
+        announce("Yangi onlayn o'yin boshlandi! Oq shashkalar navbati.");
+      } else {
+        startNewLocalGame(false);
+      }
+    });
+
+    // Rules modal
+    document.getElementById('btn-rules').addEventListener('click', () => {
+      modalRules.classList.add('open');
+      document.getElementById('btn-close-rules').focus();
+      SFX.pickup(); Vibe.pickup();
+      announce("Oddiy shashka qoidalari ochildi.");
+    });
+
+    document.getElementById('btn-close-rules').addEventListener('click', () => {
+      modalRules.classList.remove('open');
+      document.getElementById('btn-rules').focus();
+      SFX.pickup();
+      announce("Qoidalar yopildi.");
+    });
+
+    // Initialize app
+    updateOnlineUI();
+    startNewLocalGame(true);
+  </script>
+</body>
+</html>
+```
