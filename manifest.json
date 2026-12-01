@@ -1,0 +1,20 @@
+{
+  "name": "Tugma — Shashka",
+  "short_name": "Tugma",
+  "description": "Ko'rish imkoniyati cheklanganlar uchun TalkBack va ovozli shashka o'yini",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#111111",
+  "theme_color": "#111111",
+  "lang": "uz",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
